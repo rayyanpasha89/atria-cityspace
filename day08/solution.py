@@ -16,21 +16,16 @@ NEW_ROWS = [
 
 
 def null_rate(rows, field):
-    """Return the fraction of rows where field is None or an empty string."""
+    """Return the fraction of rows with a missing, None, or empty field."""
     if not rows:
         return 0.0
 
-    missing_count = 0
-    for row in rows:
-        value = row.get(field)
-        if value is None or value == "":
-            missing_count += 1
-
-    return round(missing_count / len(rows), 2)
+    null_count = sum(row.get(field) in (None, "") for row in rows)
+    return round(null_count / len(rows), 2)
 
 
 def is_fresh(rows, now_ts, max_age_sec):
-    """Check whether the newest row is within the allowed age."""
+    """True if (now_ts - latest row ts) <= max_age_sec; False on empty input."""
     if not rows:
         return False
 
@@ -39,10 +34,7 @@ def is_fresh(rows, now_ts, max_age_sec):
 
 
 def schema_drift(old_rows, new_rows):
-    """Return sorted lists of added and removed column names."""
-    old_columns = {column for row in old_rows for column in row}
-    new_columns = {column for row in new_rows for column in row}
-
-    added = sorted(new_columns - old_columns)
-    removed = sorted(old_columns - new_columns)
-    return added, removed
+    """Return (sorted added keys, sorted removed keys) between two row-sets."""
+    old_keys = {key for row in old_rows for key in row}
+    new_keys = {key for row in new_rows for key in row}
+    return sorted(new_keys - old_keys), sorted(old_keys - new_keys)
